@@ -162,15 +162,6 @@
   .reset-row button{flex:1;border-radius:999px;padding:12px;font-weight:900}
   .reset-yes{background:var(--red);color:#fff}
   .reset-no{background:var(--bg);border:1px solid var(--border)}
-  details.deploy summary{cursor:pointer;font-size:16px;font-weight:900;min-height:36px;
-    display:flex;align-items:center;list-style:none}
-  details.deploy summary::-webkit-details-marker{display:none}
-  details.deploy summary::after{content:"＋";margin-left:auto;color:var(--accent);font-size:20px}
-  details.deploy[open ] summary::after{content:"－"}
-  .download{width:100%;margin-top:14px;border-radius:999px;padding:14px;font-size:16px;font-weight:900;
-    background:linear-gradient(135deg,#35b6f2,var(--accent2));color:#fff;box-shadow:var(--shadow)}
-  .addr{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--border);
-    border-radius:6px;padding:1px 6px;font-size:13px;color:var(--text);word-break:break-all}
   footer{margin-top:24px;text-align:center;font-size:12px;line-height:1.7;color:var(--dim);font-weight:500}
   footer p{margin:0}
 
@@ -326,22 +317,6 @@
     <div id="reset-zone">
       <button type="button" class="reset" id="reset">重置全部进度</button>
     </div>
-  </section>
-
-  <section class="panel">
-    <details class="deploy">
-      <summary>把这个模拟器放到自己的免费网址</summary>
-      <p>这个模拟器是一个独立网页，不用服务器。下面三步就能拿到一个所有人都能打开的免费二级域名（形如 <span class="addr">kaiyi-gacha.pages.dev</span>）：</p>
-      <ol>
-        <li>点下面的按钮，下载 <span class="addr">index.html</span> 这一个文件，24 位学生的图片已经打包在里面了，不用再带别的文件。</li>
-        <li>注册一个免费的 Cloudflare 账号，进控制台的 <b>Workers &amp; Pages</b>，点 <b>Create application → Get started → Drag and drop your files</b>，项目名填你想要的英文名（它就是网址的前半段，比如填 <span class="addr">kaiyi-gacha</span>，网址就是 <span class="addr">kaiyi-gacha.pages.dev</span>）。</li>
-        <li>把刚下载的 <span class="addr">index.html</span> 拖进上传框，点 <b>Deploy site</b>，等它跑完就会给出你的网址，发给朋友就能玩。每个人的图鉴和保底都存在各自的浏览器里，互不影响。</li>
-      </ol>
-      <p>也可以用 GitHub Pages：建一个公开仓库，把 <span class="addr">index.html</span> 上传进去，在仓库的 Settings → Pages 里选从 main 分支发布，网址就是 <span class="addr">你的用户名.github.io/仓库名</span>，同样免费。</p>
-      <p>以后想换成自己买的域名，也是在同一个项目里绑上去就行，网址内容不用重做。想更新模拟器时，重新下载文件、重新拖一次上传即可。</p>
-      <button type="button" class="download" id="download">下载单文件版 index.html</button>
-      <p id="download-note" role="status"></p>
-    </details>
   </section>
 
   <footer>
@@ -659,45 +634,6 @@ function closeOverlay(){
   phase = null;
 }
 
-/* ---- 导出单文件版：把 24 张图打包进一个 HTML ---- */
-function blobToDataUrl(blob){
-  return new Promise(function(resolve, reject){
-    var fr = new FileReader();
-    fr.onload = function(){ resolve(fr.result); };
-    fr.onerror = reject;
-    fr.readAsDataURL(blob);
-  });
-}
-function downloadStandalone(){
-  var btn = $("download"), note = $("download-note");
-  btn.disabled = true;
-  note.textContent = "正在把 24 位学生的图片打包进文件，稍等一下……";
-  var paths = STUDENTS.map(function(s){ return s.img; })
-    .filter(function(p){ return p.indexOf("data:") !== 0; });
-  Promise.all(paths.map(function(p){
-    return fetch(p).then(function(res){
-      if(!res.ok) throw new Error(p);
-      return res.blob();
-    }).then(blobToDataUrl).then(function(dataUrl){ return [p, dataUrl]; });
-  })).then(function(pairs){
-    var html = "<!doctype html>\n" + document.documentElement.outerHTML;
-    pairs.forEach(function(pair){
-      html = html.split(pair[0]).join(pair[1]);
-    });
-    var blob = new Blob([html], { type:"text/html;charset=utf-8" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "index.html";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-    note.textContent = "下载好了，就是这一个 index.html 文件。按上面第 2、3 步拖到 Cloudflare Pages，就能拿到你的免费网址。";
-  }).catch(function(){
-    note.textContent = "打包没成功，检查一下网络再点一次。";
-  }).then(function(){ btn.disabled = false; });
-}
-
 /* ---- 事件 ---- */
 $("pull-1").addEventListener("click", function(){ pull(1); });
 $("pull-10").addEventListener("click", function(){ pull(10); });
@@ -716,7 +652,6 @@ $("up-buttons").addEventListener("click", function(e){
 });
 $("tab-dex").addEventListener("click", function(){ tab = "dex"; render(); });
 $("tab-history").addEventListener("click", function(){ tab = "history"; render(); });
-$("download").addEventListener("click", downloadStandalone);
 $("reset-zone").addEventListener("click", function(e){
   if(e.target.id === "reset"){
     $("reset-zone").innerHTML =
